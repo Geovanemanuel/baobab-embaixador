@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Baobab — Portal do Embaixador</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='36' r='24' fill='none' stroke='%23E8642C' stroke-width='14'/%3E%3Cpath d='M50 60 C50 72 44 82 32 92 H68 C56 82 50 72 50 60 Z' fill='%23E8642C'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-top: #fffaf5; --bg-bottom: #ffeedd;
+    --card: #ffffff; --text: #171717; --muted: #6b7280; --border: #f1e2d3;
+    --orange: #E8642C; --orange-vivid: #f97316; --orange-soft: #fff1e6;
+    --green: #16a34a; --green-soft: #dcfce7;
+    --blue: #2563eb; --blue-soft: #dbeafe;
+    --radius: 18px; --radius-sm: 12px;
+    --shadow-sm: 0 2px 8px rgba(232,100,44,0.06), 0 1px 2px rgba(0,0,0,0.03);
+    --shadow: 0 6px 24px rgba(232,100,44,0.09), 0 2px 6px rgba(0,0,0,0.03);
+    --shadow-hover: 0 14px 36px rgba(232,100,44,0.16), 0 4px 10px rgba(0,0,0,0.04);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { min-height: 100%; }
+  body {
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-bottom) 100%);
+    background-attachment: fixed; color: var(--text); line-height: 1.5;
+    -webkit-font-smoothing: antialiased; overflow-x: hidden;
+  }
+
+  .bg-wrap { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+  .bg-wrap svg { width: min(92vmin, 760px); height: auto; opacity: 0.055; transform: translateY(-3%); animation: breathe 20s ease-in-out infinite alternate; }
+  @keyframes breathe { from { transform: translateY(-3%) scale(1); } to { transform: translateY(-3%) scale(1.04); } }
+
+  header { position: sticky; top: 0; z-index: 30; background: rgba(255,250,245,0.9); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); }
+  .header-inner { max-width: 780px; margin: 0 auto; padding: 12px 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .brand { display: flex; align-items: center; text-decoration: none; color: var(--text); flex-shrink: 0; }
+  .brand .logo-full { display: block; height: 44px; width: auto; max-width: 220px; }
+  .header-actions { display: flex; align-items: center; gap: 10px; }
+  .badge { font-size: 11px; font-weight: 800; color: var(--orange); background: var(--orange-soft); border: 1px solid rgba(232,100,44,0.24); padding: 5px 11px; border-radius: 999px; white-space: nowrap; }
+
+  .menu-btn { width: 42px; height: 42px; border-radius: 12px; background: #fff; border: 1px solid var(--border); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4.5px; cursor: pointer; transition: all 0.22s ease; flex-shrink: 0; box-shadow: var(--shadow-sm); }
+  .menu-btn.hidden { display: none !important; }
+  .menu-btn:hover { border-color: var(--orange); background: var(--orange-soft); transform: translateY(-1px); }
+  .menu-btn span { display: block; width: 18px; height: 2px; background: var(--orange); border-radius: 2px; transition: transform 0.22s ease, opacity 0.22s ease; }
+  .menu-btn.open span:nth-child(1) { transform: translateY(6.5px) rotate(45deg); }
+  .menu-btn.open span:nth-child(2) { opacity: 0; }
+  .menu-btn.open span:nth-child(3) { transform: translateY(-6.5px) rotate(-45deg); }
+
+  .drawer-overlay { position: fixed; inset: 0; background: rgba(23,23,23,0.42); z-index: 40; opacity: 0; pointer-events: none; transition: opacity 0.25s ease; }
+  .drawer-overlay.open { opacity: 1; pointer-events: auto; }
+  .drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(330px, 88vw); background: #fff; z-index: 50; transform: translateX(100%); transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1); display: flex; flex-direction: column; box-shadow: -8px 0 36px rgba(0,0,0,0.14); overflow-y: auto; }
+  .drawer.open { transform: translateX(0); }
+  .drawer-head { padding: 18px 20px 14px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  .drawer-title { font-size: 15.5px; font-weight: 800; letter-spacing: -0.3px; }
+  .drawer-close { width: 34px; height: 34px; border-radius: 9px; background: var(--bg-top); border: 1px solid var(--border); color: var(--muted); display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.18s ease; }
+  .drawer-close:hover { color: var(--orange); border-color: var(--orange); }
+  .drawer-profile { padding: 18px 20px; background: linear-gradient(135deg, #fff8f2, #ffeedd); border-bottom: 1px solid var(--border); }
+  .drawer-profile .p-name { font-size: 16px; font-weight: 800; margin-bottom: 2px; }
+  .drawer-profile .p-phone { font-size: 12.5px; color: var(--muted); margin-bottom: 10px; }
+  .drawer-profile .p-ref { display: inline-flex; align-items: center; gap: 6px; background: #fff; border: 1px solid rgba(232,100,44,0.26); padding: 5px 10px; border-radius: 8px; font-family: ui-monospace, monospace; font-weight: 800; font-size: 12.5px; color: var(--orange); }
+  .drawer-nav { padding: 12px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
+  .nav-item { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; background: transparent; border: none; text-align: left; font-family: inherit; font-size: 14px; font-weight: 700; color: var(--text); cursor: pointer; transition: all 0.18s ease; }
+  .nav-item:hover, .nav-item.active { background: var(--orange-soft); color: var(--orange); transform: translateX(2px); }
+  .nav-item svg { width: 19px; height: 19px; flex-shrink: 0; }
+  .nav-item.danger { color: #b91c1c; }
+  .nav-item.danger:hover { background: #fee2e2; color: #b91c1c; }
+  .drawer-footer { padding: 16px 20px; border-top: 1px solid var(--border); font-size: 12px; color: var(--muted); text-align: center; }
+
+  main { position: relative; z-index: 2; max-width: 780px; margin: 0 auto; padding: 34px 18px 72px; }
+  .screen { display: none; }
+  .screen.active { display: block; animation: viewIn 0.36s cubic-bezier(0.16, 1, 0.3, 1) both; }
+  @keyframes viewIn { from { opacity: 0; transform: translate3d(0, 16px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+  .portal-section { animation: sectionIn 0.32s cubic-bezier(0.16, 1, 0.3, 1) both; }
+  @keyframes sectionIn { from { opacity: 0; transform: translate3d(0, 10px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+
+  .hero-head { text-align: center; margin-bottom: 24px; }
+  .pill { display: inline-flex; align-items: center; gap: 7px; font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.9px; color: var(--orange); background: #fff; border: 1px solid rgba(232,100,44,0.22); padding: 5px 12px; border-radius: 999px; margin-bottom: 12px; box-shadow: var(--shadow-sm); }
+  .pill-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--orange); animation: blink 1.8s ease-in-out infinite; }
+  @keyframes blink { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.4; transform: scale(0.75); } }
+  h1 { font-size: 36px; font-weight: 800; letter-spacing: -1.1px; line-height: 1.1; margin-bottom: 8px; }
+  h1 .accent { color: var(--orange); }
+  .sub { font-size: 14.5px; color: var(--muted); max-width: 470px; margin: 0 auto; }
+
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 26px; box-shadow: var(--shadow); transition: transform 0.24s ease, box-shadow 0.24s ease; }
+  .card:hover { transform: translateY(-2px); box-shadow: var(--shadow-hover); }
+  .card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+  .card-title { font-size: 18px; font-weight: 800; letter-spacing: -0.3px; }
+  .card-tag { font-size: 10.5px; font-weight: 800; color: var(--orange); background: var(--orange-soft); padding: 4px 9px; border-radius: 999px; }
+  .card-desc { font-size: 13.5px; color: var(--muted); margin-bottom: 18px; }
+
+  label { display: block; font-size: 12.5px; font-weight: 700; margin-bottom: 6px; color: #374151; }
+  input, select { width: 100%; padding: 14px 15px; border: 1.5px solid var(--border); border-radius: var(--radius-sm); font-family: inherit; font-size: 15px; color: var(--text); background: #fff; outline: none; transition: border-color 0.18s ease, box-shadow 0.18s ease; }
+  input:focus, select:focus { border-color: var(--orange); box-shadow: 0 0 0 4px rgba(232,100,44,0.13); }
+  input[readonly] { background: #faf6f1; color: var(--muted); }
+  .field { margin-bottom: 15px; }
+
+  button { font-family: inherit; cursor: pointer; border: none; transition: transform 0.16s ease, background 0.16s ease, box-shadow 0.16s ease; }
+  button:active { transform: scale(0.975); }
+  .btn-primary { width: 100%; padding: 15px 20px; background: linear-gradient(135deg, var(--orange) 0%, var(--orange-vivid) 100%); color: #fff; font-size: 14.5px; font-weight: 800; border-radius: var(--radius-sm); display: inline-flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 8px 20px -6px rgba(232,100,44,0.5); position: relative; overflow: hidden; }
+  .btn-primary::after { content: ''; position: absolute; top: 0; left: -60%; width: 40%; height: 100%; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.28), transparent); transform: skewX(-20deg); animation: sheen 4.5s ease-in-out infinite; }
+  @keyframes sheen { 0%, 70% { left: -60%; } 100% { left: 130%; } }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 12px 26px -6px rgba(232,100,44,0.6); }
+  .btn-secondary { width: 100%; padding: 13px 18px; background: #fff; color: var(--text); font-size: 13.5px; font-weight: 700; border: 1.5px solid var(--border); border-radius: var(--radius-sm); }
+  .btn-secondary:hover { border-color: rgba(232,100,44,0.4); color: var(--orange); }
+  .link-btn { background: transparent; border: none; color: var(--orange); font-size: 13px; font-weight: 700; padding: 6px; cursor: pointer; text-align: center; width: 100%; display: inline-block; }
+  .link-btn:hover { text-decoration: underline; }
+
+  .benefits-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 22px; }
+  .benefit-mini { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 14px 8px; text-align: center; box-shadow: var(--shadow-sm); transition: transform 0.2s ease, border-color 0.2s ease; }
+  .benefit-mini:hover { transform: translateY(-3px); border-color: rgba(232,100,44,0.35); }
+  .benefit-mini svg { width: 20px; height: 20px; color: var(--orange); margin-bottom: 5px; }
+  .benefit-mini span { display: block; font-size: 11px; font-weight: 700; color: #374151; }
+
+  .board-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; flex-wrap: wrap; gap: 10px; }
+  .board-header h2 { font-size: 25px; font-weight: 800; letter-spacing: -0.7px; }
+  .ref-chip { display: inline-flex; align-items: center; gap: 8px; background: #fff; border: 1px solid rgba(232,100,44,0.28); padding: 7px 12px; border-radius: 10px; font-family: ui-monospace, monospace; font-weight: 800; font-size: 13px; color: var(--orange); box-shadow: var(--shadow-sm); }
+  .ref-chip button { background: var(--orange-soft); color: var(--orange); font-size: 11px; font-weight: 800; padding: 4px 9px; border-radius: 6px; font-family: inherit; transition: all 0.18s ease; }
+  .ref-chip button:hover { background: var(--orange); color: #fff; }
+  .ref-chip button.copied { background: var(--green-soft); color: var(--green); }
+
+  .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 18px; }
+  .stat-card { background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 18px; box-shadow: var(--shadow-sm); transition: transform 0.2s ease, box-shadow 0.2s ease; animation: statIn 0.42s cubic-bezier(0.16, 1, 0.3, 1) both; }
+  .stat-card:nth-child(1) { animation-delay: 0.04s; }
+  .stat-card:nth-child(2) { animation-delay: 0.09s; }
+  .stat-card:nth-child(3) { animation-delay: 0.14s; }
+  @keyframes statIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  .stat-card:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
+  .stat-label { font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.7px; color: var(--muted); margin-bottom: 5px; }
+  .stat-val { font-size: 30px; font-weight: 800; line-height: 1.05; letter-spacing: -1px; }
+  .stat-card.orange .stat-val { color: var(--orange); }
+  .stat-card.blue .stat-val { color: var(--blue); }
+  .stat-card.green .stat-val { color: var(--green); }
+  .stat-sub { font-size: 11.5px; color: var(--muted); margin-top: 4px; }
+
+  .panel { background: #fff; border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin-bottom: 16px; box-shadow: var(--shadow-sm); }
+  .panel-title { font-size: 14px; font-weight: 800; margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; }
+  .panel-title .count-pill { font-size: 11px; font-weight: 700; color: var(--orange); background: var(--orange-soft); padding: 3px 10px; border-radius: 999px; }
+
+  .progress-track { width: 100%; height: 10px; background: #f5ede5; border-radius: 999px; overflow: hidden; margin-top: 8px; position: relative; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, var(--orange), var(--orange-vivid)); border-radius: 999px; transition: width 0.7s cubic-bezier(0.22,1,0.36,1); position: relative; overflow: hidden; }
+  .progress-fill::after { content: ''; position: absolute; top: 0; left: -100%; width: 100%; height: 100%; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.6), transparent); animation: progressSheen 2.4s ease-in-out infinite; }
+  @keyframes progressSheen { 0% { left: -100%; } 100% { left: 200%; } }
+
+  .task { display: flex; align-items: center; gap: 12px; background: #fff; border: 1.5px solid var(--border); border-radius: 14px; padding: 13px 14px; margin-bottom: 9px; transition: all 0.2s ease; }
+  .task:last-child { margin-bottom: 0; }
+  .task:hover { border-color: rgba(232,100,44,0.35); transform: translateY(-1px); }
+  .task.done { opacity: 0.65; background: #fcfaf8; }
+  .task-icon { width: 38px; height: 38px; flex-shrink: 0; background: var(--orange-soft); color: var(--orange); border-radius: 10px; display: flex; align-items: center; justify-content: center; }
+  .task.done .task-icon { background: var(--green-soft); color: var(--green); }
+  .task-info { flex: 1; min-width: 0; }
+  .task-name { font-size: 13.5px; font-weight: 800; }
+  .task-pts { font-size: 11.5px; font-weight: 700; color: var(--orange); }
+  .task.done .task-pts { color: var(--green); }
+  .task-btn { background: var(--orange); color: #fff; font-size: 12px; font-weight: 800; padding: 8px 14px; border-radius: 9px; flex-shrink: 0; }
+  .task-btn:hover { background: #c2410c; }
+  .task.done .task-btn { background: var(--green-soft); color: var(--green); cursor: default; }
+
+  .guest-item { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); animation: fadeSlide 0.32s ease both; }
+  @keyframes fadeSlide { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: translateX(0); } }
+  .guest-item:last-child { border-bottom: none; padding-bottom: 0; }
+  .guest-avatar { width: 38px; height: 38px; border-radius: 50%; background: var(--orange-soft); color: var(--orange); font-weight: 800; font-size: 13px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .guest-info { flex: 1; min-width: 0; }
+  .guest-name { font-size: 13.5px; font-weight: 800; }
+  .guest-meta { font-size: 11.5px; color: var(--muted); }
+  .status-pill { font-size: 10.5px; font-weight: 800; padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
+  .status-pill.pending { background: var(--blue-soft); color: var(--blue); animation: pulseBlue 2s ease-in-out infinite; }
+  .status-pill.validated { background: var(--green-soft); color: var(--green); }
+  @keyframes pulseBlue { 0%, 100% { box-shadow: 0 0 0 0 rgba(37,99,235,0.25); } 50% { box-shadow: 0 0 0 6px rgba(37,99,235,0); } }
+
+  .settings-section { background: #fff; border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin-bottom: 16px; box-shadow: var(--shadow-sm); }
+  .settings-title { font-size: 14px; font-weight: 800; margin-bottom: 12px; }
+  .lang-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .lang-btn { padding: 11px 10px; border-radius: 10px; border: 1.5px solid var(--border); background: #fff; font-weight: 800; font-size: 13px; color: var(--text); }
+  .lang-btn:hover { border-color: rgba(232,100,44,0.4); }
+  .lang-btn.active { border-color: var(--orange); background: var(--orange-soft); color: var(--orange); }
+
+  .redirect-modal, .app-warning-modal { position: fixed; inset: 0; z-index: 100; background: rgba(23,23,23,0.55); display: none; align-items: center; justify-content: center; padding: 20px; backdrop-filter: blur(4px); }
+  .redirect-modal.open, .app-warning-modal.open { display: flex; animation: fadeIn 0.22s ease; }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  .redirect-box, .app-warning-box { background: #fff; border-radius: 22px; padding: 30px 24px; max-width: 380px; width: 100%; text-align: center; box-shadow: 0 24px 60px rgba(0,0,0,0.28); animation: popIn 0.28s cubic-bezier(0.16, 1, 0.3, 1); position: relative; }
+  @keyframes popIn { from { opacity: 0; transform: scale(0.94) translateY(10px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+  .modal-close-x { position: absolute; top: 14px; right: 14px; width: 32px; height: 32px; border-radius: 9px; background: var(--bg-top); border: 1px solid var(--border); color: var(--muted); display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.18s ease; }
+  .modal-close-x:hover { color: var(--orange); border-color: var(--orange); }
+  .app-warning-icon { width: 58px; height: 58px; border-radius: 16px; background: var(--orange-soft); color: var(--orange); display: flex; align-items: center; justify-content: center; margin: 0 auto 16px; }
+  .app-warning-box h3 { font-size: 18px; font-weight: 800; margin-bottom: 8px; }
+  .app-warning-box p { font-size: 13.5px; color: var(--muted); margin-bottom: 20px; }
+  .spinner { width: 46px; height: 46px; border: 4px solid var(--orange-soft); border-top-color: var(--orange); border-radius: 50%; margin: 0 auto 18px; animation: spin 0.85s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .redirect-box h3 { font-size: 18px; font-weight: 800; margin-bottom: 6px; }
+  .redirect-box p { font-size: 13.5px; color: var(--muted); }
+
+  .msg { padding: 12px 15px; border-radius: 12px; margin-bottom: 14px; font-size: 13.5px; font-weight: 700; animation: msgIn 0.25s ease; }
+  @keyframes msgIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
+  .msg.success { background: var(--green-soft); color: #15803d; }
+  .msg.error { background: #fee2e2; color: #b91c1c; }
+  .hidden { display: none !important; }
+
+  footer { text-align: center; padding: 22px 18px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--border); background: rgba(255,250,245,0.8); position: relative; z-index: 2; }
+  footer a { color: var(--orange); font-weight: 700; text-decoration: none; }
+
+  @media (max-width: 560px) {
+    h1 { font-size: 29px; }
+    .benefits-row { grid-template-columns: repeat(2, 1fr); }
+    .badge { display: none; }
+    .brand .logo-full { height: 36px; max-width: 170px; }
+    .stats-grid { grid-template-columns: 1fr; }
+    .stat-card { display: flex; align-items: center; justify-content: space-between; }
+    .stat-label { margin-bottom: 0; }
+  }
+</style>
+</head>
+<body>
+
+<div class="bg-wrap" aria-hidden="true">
+  <svg viewBox="0 0 674 673" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path fill-rule="evenodd" clip-rule="evenodd" d="M336.945 77.265C385.198 77.273 431.472 96.392 465.587 130.414C499.703 164.436 518.866 210.576 518.861 258.684C518.857 306.793 499.685 352.929 465.563 386.945C431.441 420.961 385.164 440.071 336.911 440.071C288.658 440.071 242.381 420.961 208.259 386.945C174.137 352.929 154.965 306.793 154.961 258.684C154.956 210.576 174.12 164.436 208.235 130.414C242.35 96.392 288.624 77.273 336.877 77.265H336.945ZM336.945 157.888C310.139 157.897 284.434 168.521 265.484 187.424C246.534 206.326 235.891 231.959 235.895 258.684C235.9 285.41 246.551 311.039 265.508 329.936C284.464 348.832 310.172 359.447 336.978 359.447C363.785 359.447 389.493 348.832 408.449 329.936C427.406 311.039 438.057 285.41 438.062 258.684C438.066 231.959 427.423 206.326 408.473 187.424C389.523 168.521 363.818 157.897 337.012 157.888H336.945Z" fill="#E8642C"/>
+    <path d="M283.034 403.119C286.403 510.617 256.078 571.084 195.428 597.959H478.462C417.811 571.084 387.486 510.617 390.856 403.119H283.034Z" fill="#E8642C"/>
+  </svg>
+</div>
+
+<div class="drawer-overlay" id="drawerOverlay"></div>
+
+<aside class="drawer" id="drawer" aria-label="Menu do Embaixador">
+  <div class="drawer-head">
+    <div class="drawer-title" data-i18n="drawerTitle">Portal do Embaixador</div>
+    <button class="drawer-close" id="btnCloseDrawer" aria-label="Fechar">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+    </button>
+  </div>
+  <div class="drawer-profile">
+    <div class="p-name" id="drawerName">Embaixador</div>
+    <div class="p-phone" id="drawerPhone">+244 ••• ••• •••</div>
+    <div class="p-ref">REF: <span id="drawerRef">—</span></div>
+  </div>
+  <nav class="drawer-nav">
+    <button class="nav-item active" data-section="dashboard">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      <span data-i18n="navDashboard">Geral (Dashboard)</span>
+    </button>
+    <button class="nav-item" data-section="guests">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      <span data-i18n="navGuests">Convidados</span>
+    </button>
+    <button class="nav-item" data-section="social">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
+      <span data-i18n="navSocial">Redes Sociais & App</span>
+    </button>
+    <button class="nav-item" data-section="settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <span data-i18n="navSettings">Definições & Idiomas</span>
+    </button>
+    <button class="nav-item danger" id="btnLogoutDrawer">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      <span data-i18n="navLogout">Terminar sessão</span>
+    </button>
+  </nav>
+  <div class="drawer-footer" data-i18n="drawerFooter">Baobab · Portal do Embaixador</div>
+</aside>
+
+<header>
+  <div class="header-inner">
+    <a class="brand" href="#" aria-label="Baobab">
+      <svg class="logo-full" width="114" height="48" viewBox="0 0 2699 1137" preserveAspectRatio="xMinYMid meet" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path fill-rule="evenodd" clip-rule="evenodd" d="M336.945 309.833C385.198 309.841 431.472 328.96 465.587 362.982C499.703 397.004 518.866 443.144 518.861 491.252C518.857 539.361 499.685 585.497 465.563 619.513C431.441 653.529 385.164 672.639 336.911 672.639C288.658 672.639 242.381 653.529 208.259 619.513C174.137 585.497 154.965 539.361 154.961 491.252C154.956 443.144 174.12 397.004 208.235 362.982C242.35 328.96 288.624 309.841 336.877 309.833H336.945ZM336.945 390.456C310.139 390.465 284.434 401.089 265.484 419.992C246.534 438.894 235.891 464.527 235.895 491.252C235.9 517.978 246.551 543.607 265.508 562.504C284.464 581.4 310.172 592.015 336.978 592.015C363.785 592.015 389.493 581.4 408.449 562.504C427.406 543.607 438.057 517.978 438.062 491.252C438.066 464.527 427.423 438.894 408.473 419.992C389.523 401.089 363.818 390.465 337.012 390.456H336.945Z" fill="#E8642C"/>
+        <path d="M283.034 635.687C286.403 743.185 256.078 803.652 195.428 830.527H478.462C417.811 803.652 387.486 743.185 390.856 635.687H283.034Z" fill="#E8642C"/>
+        <path d="M708.294 852.75V458.089H790.635V606.472H793.147C796.755 598.507 801.974 590.413 808.804 582.191C815.762 573.841 824.782 566.903 835.864 561.379C847.074 555.726 860.991 552.9 877.614 552.9C899.262 552.9 919.235 558.553 937.532 569.858C955.83 581.035 970.456 597.929 981.409 620.54C992.361 643.022 997.838 671.221 997.838 705.138C997.838 738.154 992.49 766.033 981.795 788.772C971.229 811.383 956.797 828.533 938.499 840.224C920.33 851.786 899.97 857.568 877.42 857.568C861.442 857.568 847.847 854.934 836.637 849.667C825.555 844.399 816.471 837.783 809.383 829.818C802.296 821.724 796.884 813.567 793.147 805.344H789.475V852.75H708.294ZM788.895 704.752C788.895 722.353 791.343 737.705 796.24 750.809C801.136 763.913 808.224 774.126 817.501 781.449C826.779 788.643 838.054 792.24 851.327 792.24C864.728 792.24 876.067 788.579 885.345 781.256C894.623 773.805 901.646 763.527 906.413 750.423C911.31 737.191 913.758 721.967 913.758 704.752C913.758 687.666 911.374 672.634 906.607 659.659C901.839 646.683 894.816 636.534 885.538 629.211C876.261 621.889 864.857 618.227 851.327 618.227C837.925 618.227 826.586 621.76 817.308 628.826C808.159 635.892 801.136 645.913 796.24 658.888C791.343 671.864 788.895 687.152 788.895 704.752Z" fill="#171717"/>
+        <path d="M1137.44 858.339C1118.5 858.339 1101.62 855.063 1086.8 848.511C1071.98 841.83 1060.25 832.002 1051.62 819.027C1043.12 805.923 1038.86 789.607 1038.86 770.079C1038.86 753.635 1041.89 739.825 1047.95 728.648C1054 717.471 1062.25 708.478 1072.69 701.669C1083.13 694.86 1094.98 689.721 1108.25 686.252C1121.65 682.784 1135.7 680.343 1150.39 678.93C1167.66 677.131 1181.57 675.461 1192.14 673.919C1202.71 672.249 1210.37 669.808 1215.14 666.596C1219.91 663.385 1222.29 658.631 1222.29 652.336V651.18C1222.29 638.975 1218.43 629.533 1210.69 622.852C1203.09 616.172 1192.27 612.831 1178.22 612.831C1163.4 612.831 1151.61 616.108 1142.85 622.66C1134.09 629.083 1128.29 637.177 1125.46 646.94L1049.3 640.774C1053.17 622.788 1060.77 607.243 1072.11 594.139C1083.45 580.907 1098.07 570.757 1115.98 563.692C1134.02 556.497 1154.9 552.9 1178.61 552.9C1195.1 552.9 1210.89 554.827 1225.96 558.681C1241.17 562.535 1254.64 568.509 1266.36 576.603C1278.22 584.696 1287.56 595.103 1294.39 607.821C1301.22 620.411 1304.63 635.507 1304.63 653.107V852.75H1226.54V811.704H1224.22C1219.46 820.954 1213.08 829.111 1205.09 836.177C1197.1 843.115 1187.5 848.575 1176.29 852.557C1165.08 856.411 1152.13 858.339 1137.44 858.339ZM1161.02 801.683C1173.13 801.683 1183.83 799.306 1193.11 794.553C1202.38 789.671 1209.66 783.119 1214.95 774.897C1220.23 766.675 1222.87 757.361 1222.87 746.955V715.544C1220.29 717.214 1216.75 718.755 1212.24 720.169C1207.86 721.453 1202.9 722.674 1197.36 723.83C1191.82 724.858 1186.28 725.821 1180.74 726.721C1175.19 727.491 1170.17 728.198 1165.66 728.84C1155.99 730.253 1147.55 732.502 1140.34 735.585C1133.12 738.668 1127.52 742.844 1123.52 748.111C1119.53 753.25 1117.53 759.673 1117.53 767.381C1117.53 778.558 1121.59 787.102 1129.71 793.011C1137.95 798.792 1148.39 801.683 1161.02 801.683Z" fill="#171717"/>
+        <path d="M1502.65 858.531C1472.63 858.531 1446.67 852.172 1424.76 839.453C1402.98 826.606 1386.17 808.749 1374.31 785.881C1362.46 762.885 1356.53 736.227 1356.53 705.908C1356.53 675.332 1362.46 648.611 1374.31 625.743C1386.17 602.747 1402.98 584.889 1424.76 572.171C1446.67 559.324 1472.63 552.9 1502.65 552.9C1532.68 552.9 1558.58 559.324 1580.36 572.171C1602.26 584.889 1619.14 602.747 1631 625.743C1642.85 648.611 1648.78 675.332 1648.78 705.908C1648.78 736.227 1642.85 762.885 1631 785.881C1619.14 808.749 1602.26 826.606 1580.36 839.453C1558.58 852.172 1532.68 858.531 1502.65 858.531ZM1503.04 794.938C1516.7 794.938 1528.1 791.084 1537.25 783.376C1546.4 775.539 1553.3 764.876 1557.93 751.387C1562.7 737.897 1565.09 722.545 1565.09 705.33C1565.09 688.115 1562.7 672.763 1557.93 659.274C1553.3 645.784 1546.4 635.121 1537.25 627.284C1528.1 619.448 1516.7 615.529 1503.04 615.529C1489.25 615.529 1477.66 619.448 1468.25 627.284C1458.97 635.121 1451.95 645.784 1447.18 659.274C1442.54 672.763 1440.22 688.115 1440.22 705.33C1440.22 722.545 1442.54 737.897 1447.18 751.387C1451.95 764.876 1458.97 775.539 1468.25 783.376C1477.66 791.084 1489.25 794.938 1503.04 794.938Z" fill="#171717"/>
+        <path d="M1703.87 852.75V458.089H1786.21V606.472H1788.72C1792.33 598.507 1797.55 590.413 1804.37 582.191C1811.33 573.841 1820.35 566.903 1831.44 561.379C1842.65 555.726 1856.56 552.9 1873.18 552.9C1894.83 552.9 1914.81 558.553 1933.1 569.858C1951.4 581.035 1966.03 597.929 1976.98 620.54C1987.93 643.022 1993.41 671.221 1993.41 705.138C1993.41 738.154 1988.06 766.033 1977.37 788.772C1966.8 811.383 1952.37 828.533 1934.07 840.224C1915.9 851.786 1895.54 857.568 1872.99 857.568C1857.01 857.568 1843.42 854.934 1832.21 849.667C1821.13 844.399 1812.04 837.783 1804.95 829.818C1797.87 821.724 1792.46 813.567 1788.72 805.344H1785.05V852.75H1703.87ZM1784.47 704.752C1784.47 722.353 1786.91 737.705 1791.81 750.809C1796.71 763.913 1803.8 774.126 1813.07 781.449C1822.35 788.643 1833.63 792.24 1846.9 792.24C1860.3 792.24 1871.64 788.579 1880.92 781.256C1890.19 773.805 1897.22 763.527 1901.98 750.423C1906.88 737.191 1909.33 721.967 1909.33 704.752C1909.33 687.666 1906.95 672.634 1902.18 659.659C1897.41 646.683 1890.39 636.534 1881.11 629.211C1871.83 621.889 1860.43 618.227 1846.9 618.227C1833.5 618.227 1822.16 621.76 1812.88 628.826C1803.73 635.892 1796.71 645.913 1791.81 658.888C1786.91 671.864 1784.47 687.152 1784.47 704.752Z" fill="#171717"/>
+        <path d="M2133.01 858.339C2114.07 858.339 2097.19 855.063 2082.37 848.511C2067.55 841.83 2055.82 832.002 2047.19 819.027C2038.69 805.923 2034.43 789.607 2034.43 770.079C2034.43 753.635 2037.46 739.825 2043.52 728.648C2049.58 717.471 2057.82 708.478 2068.26 701.669C2078.7 694.86 2090.55 689.721 2103.82 686.252C2117.23 682.784 2131.27 680.343 2145.96 678.93C2163.23 677.131 2177.14 675.461 2187.71 673.919C2198.28 672.249 2205.94 669.808 2210.71 666.596C2215.48 663.385 2217.86 658.631 2217.86 652.336V651.18C2217.86 638.975 2214 629.533 2206.27 622.852C2198.66 616.172 2187.84 612.831 2173.79 612.831C2158.98 612.831 2147.18 616.108 2138.42 622.66C2129.66 629.083 2123.86 637.177 2121.03 646.94L2044.87 640.774C2048.74 622.788 2056.34 607.243 2067.68 594.139C2079.02 580.907 2093.64 570.757 2111.56 563.692C2129.6 556.497 2150.47 552.9 2174.18 552.9C2190.67 552.9 2206.46 554.827 2221.54 558.681C2236.74 562.535 2250.21 568.509 2261.93 576.603C2273.79 584.696 2283.13 595.103 2289.96 607.821C2296.79 620.411 2300.2 635.507 2300.2 653.107V852.75H2222.12V811.704H2219.8C2215.03 820.954 2208.65 829.111 2200.66 836.177C2192.67 843.115 2183.07 848.575 2171.86 852.557C2160.65 856.411 2147.7 858.339 2133.01 858.339ZM2156.59 801.683C2168.7 801.683 2179.4 799.306 2188.68 794.553C2197.95 789.671 2205.24 783.119 2210.52 774.897C2215.8 766.675 2218.44 757.361 2218.44 746.955V715.544C2215.87 717.214 2212.32 718.755 2207.81 720.169C2203.43 721.453 2198.47 722.674 2192.93 723.83C2187.39 724.858 2181.85 725.821 2176.31 726.721C2170.77 727.491 2165.74 728.198 2161.23 728.84C2151.57 730.253 2143.13 732.502 2135.91 735.585C2128.69 738.668 2123.09 742.844 2119.09 748.111C2115.1 753.25 2113.1 759.673 2113.1 767.381C2113.1 778.558 2117.16 787.102 2125.28 793.011C2133.53 798.792 2143.96 801.683 2156.59 801.683Z" fill="#171717"/>
+        <path d="M2365.63 852.75V458.089H2447.97V606.472H2450.48C2454.09 598.507 2459.31 590.413 2466.14 582.191C2473.1 573.841 2482.12 566.903 2493.2 561.379C2504.41 555.726 2518.33 552.9 2534.95 552.9C2556.6 552.9 2576.57 558.553 2594.87 569.858C2613.17 581.035 2627.79 597.929 2638.75 620.54C2649.7 643.022 2655.17 671.221 2655.17 705.138C2655.17 738.154 2649.83 766.033 2639.13 788.772C2628.57 811.383 2614.13 828.533 2595.84 840.224C2577.67 851.786 2557.31 857.568 2534.76 857.568C2518.78 857.568 2505.18 854.934 2493.97 849.667C2482.89 844.399 2473.81 837.783 2466.72 829.818C2459.63 821.724 2454.22 813.567 2450.48 805.344H2446.81V852.75H2365.63ZM2446.23 704.752C2446.23 722.353 2448.68 737.705 2453.58 750.809C2458.47 763.913 2465.56 774.126 2474.84 781.449C2484.12 788.643 2495.39 792.24 2508.66 792.24C2522.06 792.24 2533.4 788.579 2542.68 781.256C2551.96 773.805 2558.98 763.527 2563.75 750.423C2568.65 737.191 2571.09 721.967 2571.09 704.752C2571.09 687.666 2568.71 672.634 2563.94 659.659C2559.18 646.683 2552.15 636.534 2542.88 629.211C2533.6 621.889 2522.19 618.227 2508.66 618.227C2495.26 618.227 2483.92 621.76 2474.64 628.826C2465.5 635.892 2458.47 645.913 2453.58 658.888C2448.68 671.864 2446.23 687.152 2446.23 704.752Z" fill="#171717"/>
+      </svg>
+    </a>
+    <div class="header-actions">
+      <div class="badge" data-i18n="badge">Portal do Embaixador</div>
+      <button class="menu-btn hidden" id="btnMenu" aria-label="Menu">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<div class="redirect-modal" id="redirectModal">
+  <div class="redirect-box">
+    <div class="spinner"></div>
+    <h3 id="redirectTitle" data-i18n="redirectTitleDefault">A processar...</h3>
+    <p id="redirectDesc" data-i18n="redirectDescDefault">A redirecionar para o Baobab oficial.</p>
+  </div>
+</div>
+
+<div class="app-warning-modal" id="appWarningModal">
+  <div class="app-warning-box">
+    <button class="modal-close-x" id="btnCloseAppWarning" aria-label="Fechar">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+    </button>
+    <div class="app-warning-icon">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+    </div>
+    <h3 data-i18n="appWarningTitle">Instale a app Baobab</h3>
+    <p data-i18n="appWarningDesc">Os seus pontos só contam depois de instalar a app Baobab. Use o botão abaixo para abrir o site oficial e descarregar a aplicação.</p>
+    <button class="btn-primary" id="btnOpenAppWarning" data-i18n="btnOpenApp">Abrir baobabconnect.app</button>
+  </div>
+</div>
+
+<main>
+
+  <section id="screen-enter" class="screen active">
+    <div class="hero-head">
+      <div class="pill"><span class="pill-dot"></span> <span data-i18n="pillEnter">Convide para a App Baobab</span></div>
+      <h1><span data-i18n="heroLine1">Convide amigos.</span><br><span data-i18n="heroLine2">Ganhe</span> <span class="accent" data-i18n="heroAccent">pontos</span>.</h1>
+      <p class="sub" data-i18n="subEnter">Introduza o seu número para abrir o seu painel de embaixador. Se já tiver conta, entra diretamente; se não, cria em segundos.</p>
+    </div>
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title" data-i18n="cardTitleEnter">Entrar ou Criar Conta</div>
+        <span class="card-tag" data-i18n="cardTagEnter">Acesso Rápido</span>
+      </div>
+      <div class="card-desc" data-i18n="cardDescEnter">Escolha o país e digite o seu número de telemóvel.</div>
+      <div id="msg-enter" class="msg hidden"></div>
+      <div class="field">
+        <label for="country" data-i18n="labelCountry">País</label>
+        <select id="country"></select>
+      </div>
+      <div class="field">
+        <label for="phone" data-i18n="labelPhone">Número de telemóvel</label>
+        <input id="phone" type="tel" placeholder="9XX XXX XXX" autocomplete="tel" inputmode="tel">
+      </div>
+      <button id="btn-enter" class="btn-primary">
+        <span data-i18n="btnContinue">Continuar</span>
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      </button>
+    </div>
+
+    <div class="benefits-row">
+      <div class="benefit-mini">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        <span data-i18n="bMessages">Mensagens</span>
+      </div>
+      <div class="benefit-mini">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+        <span data-i18n="bCalls">Chamadas</span>
+      </div>
+      <div class="benefit-mini">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <span data-i18n="bSearch">Pesquisa</span>
+      </div>
+      <div class="benefit-mini">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+        <span data-i18n="bWallet">Carteira</span>
+      </div>
+    </div>
+  </section>
+
+  <section id="screen-signup" class="screen">
+    <div class="hero-head">
+      <div class="pill"><span class="pill-dot"></span> <span data-i18n="pillSignup">Novo Embaixador</span></div>
+      <h1><span data-i18n="signupLine1">Criar conta</span> <span class="accent">Baobab</span></h1>
+      <p class="sub" data-i18n="subSignup">Complete os seus dados para abrir a sua conta de embaixador e começar a ganhar pontos.</p>
+    </div>
+    <div class="card">
+      <div id="msg-signup" class="msg hidden"></div>
+      <div class="field">
+        <label for="signup-ref" data-i18n="labelRef">Código de quem o convidou (REF)</label>
+        <input id="signup-ref" type="text" placeholder="Ex.: BB-ABC123" style="text-transform:uppercase">
+      </div>
+      <div class="field">
+        <label for="signup-phone" data-i18n="labelYourPhone">O seu número</label>
+        <input id="signup-phone" type="tel" readonly>
+      </div>
+      <div class="field">
+        <label for="signup-name" data-i18n="labelName">Nome completo</label>
+        <input id="signup-name" type="text" placeholder="Ex.: Jeovani Manuel Cambonga" autocomplete="name">
+      </div>
+      <button id="btn-signup" class="btn-primary" data-i18n="btnCreateAccount">Criar conta e abrir painel</button>
+      <button id="btn-back-login" class="link-btn" data-i18n="btnBackToLogin">Já tenho conta — Iniciar sessão</button>
+    </div>
+  </section>
+
+  <section id="screen-portal" class="screen">
+    <div id="sec-dashboard" class="portal-section">
+      <div class="board-header">
+        <div>
+          <h2 id="welcomeName">Olá, Embaixador</h2>
+          <p style="font-size:13.5px;color:var(--muted)" data-i18n="dashWelcomeSub">Bem-vindo ao seu painel oficial de convites Baobab.</p>
+        </div>
+        <div class="ref-chip">
+          REF: <span id="dashRef">—</span>
+          <button id="btnCopyDashRef" data-i18n="btnCopy">Copiar</button>
+        </div>
+      </div>
+      <div id="msg-dashboard" class="msg hidden"></div>
+      <div class="stats-grid">
+        <div class="stat-card orange">
+          <div>
+            <div class="stat-label" data-i18n="statValidLabel">Validados</div>
+            <div class="stat-val" id="stat-valid">0</div>
+          </div>
+          <div class="stat-sub" data-i18n="statValidSub">Crédito final</div>
+        </div>
+        <div class="stat-card blue">
+          <div>
+            <div class="stat-label" data-i18n="statPendingLabel">A validar</div>
+            <div class="stat-val" id="stat-pending">0</div>
+          </div>
+          <div class="stat-sub" data-i18n="statPendingSub">Em processamento</div>
+        </div>
+        <div class="stat-card green">
+          <div>
+            <div class="stat-label" data-i18n="statGuestsLabel">Convidados</div>
+            <div class="stat-val" id="stat-guests">0</div>
+          </div>
+          <div class="stat-sub" data-i18n="statGuestsSub">Total de pessoas</div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">
+          <span data-i18n="panelProgress">Progresso do Embaixador</span>
+          <span class="count-pill" id="levelBadge">Bronze</span>
+        </div>
+        <div style="font-size:13px;color:var(--muted);margin-bottom:6px" id="levelDesc" data-i18n="levelDescDefault">Acumule pontos para subir de nível.</div>
+        <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+      </div>
+      <div class="panel">
+        <div class="panel-title"><span data-i18n="panelInviteLink">O seu link de convite</span></div>
+        <div class="ref-chip" style="width:100%;justify-content:space-between;margin-bottom:12px">
+          <span id="fullLinkPreview" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">https://.../?ref=...</span>
+        </div>
+        <button class="btn-primary" id="btnShareMain" data-i18n="btnShareInvite">Partilhar Link de Convite</button>
+      </div>
+    </div>
+
+    <div id="sec-guests" class="portal-section" style="display:none">
+      <div class="board-header">
+        <div>
+          <h2 data-i18n="guestsTitle">Convidados</h2>
+          <p style="font-size:13.5px;color:var(--muted)" data-i18n="guestsSub">Lista de pessoas convidadas por si e respetivo estado.</p>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">
+          <span data-i18n="guestsHistory">Histórico de Convidados</span>
+          <span class="count-pill" id="guestsCountPill">0</span>
+        </div>
+        <div id="guests-list"></div>
+      </div>
+    </div>
+
+    <div id="sec-social" class="portal-section" style="display:none">
+      <div class="board-header">
+        <div>
+          <h2 data-i18n="socialTitle">Redes Sociais & App</h2>
+          <p style="font-size:13.5px;color:var(--muted)" data-i18n="socialSub">Siga o Baobab nas redes oficiais e descarregue a app para ganhar pontos.</p>
+        </div>
+      </div>
+      <div id="msg-social" class="msg hidden"></div>
+      <div class="panel">
+        <div class="panel-title">
+          <span data-i18n="tasksTitle">Tarefas Oficiais</span>
+          <span class="count-pill" id="tasks-count">0/4</span>
+        </div>
+        <div id="tasks-list"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-title"><span data-i18n="appPanelTitle">App Oficial Baobab</span></div>
+        <p style="font-size:13.5px;color:var(--muted);margin-bottom:14px" data-i18n="appPanelDesc">Abra o site oficial para descarregar a app Baobab na Play Store ou App Store.</p>
+        <button class="btn-primary" id="btnOpenApp" data-i18n="btnOpenApp">Abrir baobabconnect.app</button>
+      </div>
+    </div>
+
+    <div id="sec-settings" class="portal-section" style="display:none">
+      <div class="board-header">
+        <div>
+          <h2 data-i18n="settingsTitle">Definições</h2>
+          <p style="font-size:13.5px;color:var(--muted)" data-i18n="settingsSub">Idioma do portal, código de convite e dados da conta.</p>
+        </div>
+      </div>
+      <div class="settings-section">
+        <div class="settings-title" data-i18n="settingsLangTitle">Idioma do Portal</div>
+        <div class="lang-row">
+          <button class="lang-btn active" data-lang="pt">Português</button>
+          <button class="lang-btn" data-lang="en">English</button>
+          <button class="lang-btn" data-lang="fr">Français</button>
+        </div>
+        <p style="font-size:12px;color:var(--muted);margin-top:10px" data-i18n="settingsLangDesc">O idioma selecionado será aplicado aos textos principais do portal.</p>
+      </div>
+      <div class="settings-section">
+        <div class="settings-title" data-i18n="settingsRefTitle">O Seu Código de Convite (REF)</div>
+        <div class="ref-chip" style="width:100%;justify-content:space-between">
+          <span id="settingsRef">—</span>
+          <button id="btnCopySettingsRef" data-i18n="btnCopy">Copiar</button>
+        </div>
+      </div>
+      <div class="settings-section">
+        <div class="settings-title" data-i18n="settingsAccountTitle">Conta</div>
+        <p style="font-size:13.5px;color:var(--muted);margin-bottom:6px">
+          <span data-i18n="settingsNameLabel">Nome:</span> <strong id="settingsName">—</strong>
+        </p>
+        <p style="font-size:13.5px;color:var(--muted)">
+          <span data-i18n="settingsPhoneLabel">Número:</span> <strong id="settingsPhone">—</strong>
+        </p>
+      </div>
+      <button class="btn-secondary" id="btnLogoutSettings" style="color:#b91c1c;border-color:#fecaca;" data-i18n="navLogout">Terminar sessão</button>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <span data-i18n="footerText">Baobab · Portal do Embaixador</span> · <a href="https://baobabconnect.app" target="_blank" rel="noopener">baobabconnect.app</a>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
