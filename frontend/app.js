@@ -1,7 +1,7 @@
 // ============================================================
 // CONFIGURAÇÃO DO BACKEND
 // ============================================================
-const API_URL = 'http://localhost:4000'; // altera para o domínio em produção
+const API_URL = 'https://baobab-embaixador.onrender.com';
 
 // ============================================================
 // 1. TRADUÇÕES (PT / EN / FR)
